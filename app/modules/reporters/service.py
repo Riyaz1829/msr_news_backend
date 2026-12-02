@@ -1,7 +1,10 @@
 
+from fastapi import HTTPException, status
+
 from app.core.security import (
     hash_password,
     create_access_token,
+    verify_password,
 )
 
 from app.services.reporter_otp_service import (
@@ -9,9 +12,20 @@ from app.services.reporter_otp_service import (
 )
 
 
-async def validate_reporter_registration(registration):
+async def prepare_reporter_registration(registration):
+    """
+    Validate reporter details and prepare data
+    for database persistence.
+
+    This function does not create a database record.
+    """
+
+    full_name = registration.full_name.strip()
     email = str(registration.email).strip().lower()
     mobile_number = registration.mobile_number.strip()
+
+    if not full_name:
+        raise ValueError("Full name cannot be empty.")
 
     verified = await check_reporter_registration_verifications(
         email,
@@ -24,7 +38,7 @@ async def validate_reporter_registration(registration):
         )
 
     return {
-        "full_name": registration.full_name.strip(),
+        "full_name": full_name,
         "email": email,
         "mobile_number": mobile_number,
         "password_hash": hash_password(registration.password),
@@ -56,9 +70,6 @@ def generate_reporter_access_token(reporter_id: str) -> str:
             "actor_type": "reporter",
         }
     )
-
-from fastapi import HTTPException, status
-from app.core.security import verify_password
 
 
 def login_reporter(reporter, password: str):

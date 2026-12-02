@@ -1,15 +1,14 @@
-import asyncio
+﻿import pytest
 from app.core.redis import get_redis
-
-async def main():
+@pytest.mark.asyncio
+async def test_redis_connection_and_storage():
     redis = await get_redis()
-
-    response = await redis.ping()
-    print("Redis connection successful:", response)
-
-    await redis.set("msr_test", "Hello MSR News")
-    value = await redis.get("msr_test")
-
-    print("Redis stored value:", value)
-
-asyncio.run(main())
+    key = "msr_test"
+    try:
+        response = await redis.ping()
+        assert response is True
+        await redis.set(key, "Hello MSR News")
+        value = await redis.get(key)
+        assert value in ("Hello MSR News", b"Hello MSR News")
+    finally:
+        await redis.delete(key)

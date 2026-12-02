@@ -28,7 +28,7 @@ from app.modules.reporters.schemas import (
 )
 
 from app.modules.reporters.service import (
-    validate_reporter_registration,
+    prepare_reporter_registration,
     get_reporter_registration_status,
 )
 
@@ -79,7 +79,9 @@ reporter_bearer = HTTPBearer(auto_error=False)
 )
 async def register_reporter(request: ReporterRegistration):
     try:
-        await validate_reporter_registration(request)
+        prepared_data = await prepare_reporter_registration(
+            request
+        )
 
     except ValueError as exc:
         raise HTTPException(
@@ -87,14 +89,20 @@ async def register_reporter(request: ReporterRegistration):
             detail=str(exc),
         ) from exc
 
+    # Registration data is prepared, but database
+    # persistence is pending the approved Reporter schema.
+    # Do not consume OTP verification markers yet.
+
     return {
         "success": True,
         "data": {
             "registration_status": "pending_database_integration",
             "message": (
-                "Registration details and OTP verification validated. "
-                "Database persistence is not configured yet."
+                "Reporter details and OTP verification "
+                "validated successfully. Database persistence "
+                "is pending."
             ),
+            "prepared": True,
         },
         "meta": None,
         "error": None,
@@ -445,6 +453,7 @@ async def verify_password_reset_otp(
         token_type="bearer",
         expires_in=600,
     )
+
 
 # --------------------------------------------------
 # Forgot Reporter Password

@@ -1,23 +1,29 @@
-import asyncio
+import pytest
 
 from app.services.cache import set_cache, get_cache, delete_cache
 
 
-async def main():
+@pytest.mark.asyncio
+async def test_cache_storage_and_deletion():
     sample_districts = [
         {"id": 1, "name": "Hyderabad"},
         {"id": 2, "name": "Rangareddy"}
     ]
 
-    await set_cache("test:districts", sample_districts)
+    key = "test:districts"
 
-    result = await get_cache("test:districts")
-    print("Cached districts:", result)
+    try:
+        await set_cache(key, sample_districts)
 
-    await delete_cache("test:districts")
+        result = await get_cache(key)
 
-    result = await get_cache("test:districts")
-    print("After deletion:", result)
+        assert result == sample_districts
 
+        await delete_cache(key)
 
-asyncio.run(main())
+        result = await get_cache(key)
+
+        assert result is None
+
+    finally:
+        await delete_cache(key)

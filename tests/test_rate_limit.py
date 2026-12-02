@@ -1,19 +1,11 @@
-
-import asyncio
-
+﻿import uuid
+import pytest
 from app.services.rate_limit import check_otp_rate_limit
-
-
-async def main():
-    mobile = "9876543210"
-
-    for request_number in range(1, 7):
+@pytest.mark.asyncio
+async def test_otp_rate_limit():
+    mobile = f"test-{uuid.uuid4().hex[:10]}"
+    results = []
+    for _ in range(6):
         allowed = await check_otp_rate_limit(mobile)
-
-        print(
-            f"Request {request_number}: "
-            f"{'ALLOWED' if allowed else 'BLOCKED'}"
-        )
-
-
-asyncio.run(main())
+        results.append(allowed)
+    assert results == [True, True, True, True, True, False]
